@@ -38,7 +38,7 @@ Una sesión entra en `gold_sesiones` si cumple todo esto (umbrales en `dbt/dbt_p
 
 ## gold_carga_rolling
 
-Los días sin sesión cuentan como carga 0.
+Los días sin sesión cuentan como carga 0. 47 de las 75 jugadoras tienen carga percibida; `acwr_perc` está disponible en 18.131 días.
 
 | Columna | Descripción |
 |---|---|
@@ -49,6 +49,10 @@ Los días sin sesión cuentan como carga 0.
 | `acwr_dist`, `acwr_hsr` | Aguda / crónica. Solo con 28 días de historia de la jugadora |
 | `monotonia_dist` | Media diaria / desviación de los últimos 7 días |
 | `tension_dist` | Carga aguda * monotonía |
+| `carga_perc_dia` | Carga percibida del día (`carga_subj` de las sesiones válidas de `gold_sesiones`). Día sin sesión = 0. Vacío si la jugadora no tiene ninguna carga percibida |
+| `carga_perc_aguda` | Suma de la carga percibida de los últimos 7 días |
+| `carga_perc_cronica` | Promedio semanal de los últimos 28 días (suma / 4) |
+| `acwr_perc` | Aguda / crónica de la carga percibida, con la misma fórmula que `acwr_dist`. Solo con 28 días de historia. Máximo matemático 4,0 |
 
 ## Advertencias
 
@@ -58,3 +62,20 @@ Los días sin sesión cuentan como carga 0.
 - **Unidades.** La velocidad se asume en m/s (máximos de 8 a 9 m/s en sesiones normales, coherente con fútbol), pero no se ha verificado en la documentación del dataset. La distancia se calcula a partir de la velocidad del dispositivo, no de las posiciones GPS.
 - **Orden de magnitud de la relación con la carga subjetiva.** Correlación de Spearman con `carga_subj`: distancia total 0.35, distancia por minuto 0.29, impulso por minuto 0.26, duración 0.25, alta velocidad 0.22, sprint 0.18, velocidad máxima 0.17. Es una relación moderada.
 - **Datos de origen.** SoccerMon (Zenodo, DOI 10.5281/zenodo.10033832). Citar la fuente y confirmar la licencia en Zenodo antes de difundir.
+
+
+## semanal_percibida
+
+Una fila por jugadora y semana (lunes a domingo, con la fecha del lunes), con la carga percibida de las sesiones válidas. Calculada por la Parte C (`visualizacion/calcular_semanal_percibida.py`). En cada domingo, `acwr` coincide con `acwr_perc` de `gold_carga_rolling`.
+
+| Columna | Definición |
+|---|---|
+| `jugadora`, `equipo`, `temporada` | Identificador, equipo y temporada |
+| `semana` | Fecha del lunes de la semana |
+| `sesiones` | Número de sesiones válidas de la semana |
+| `carga_semana` | Suma de la carga percibida de la semana |
+| `carga_cronica` | Suma de las 4 últimas semanas, incluida la actual, dividida entre 4. Semanas sin entrenar = 0 |
+| `acwr` | `carga_semana` / `carga_cronica`, desde la cuarta semana |
+| `zona_acwr` | Categoría del ACWR (o "Sin dato") |
+| `n_semanas_previas` | Semanas previas con dato de la misma temporada |
+| `z_semanal` | (`carga_semana` - media) / desviación típica de las semanas anteriores de la misma temporada, con mínimo 4 |
