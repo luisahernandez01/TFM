@@ -4,8 +4,9 @@
 --   crónica = promedio semanal de los últimos 28 días (suma 28 días / 4)
 --   acwr    = aguda / crónica (solo con 28 días de historia de la jugadora)
 --   monotonía = media diaria / desviación de los últimos 7 días; tensión = aguda * monotonía
--- Carga percibida (subjetiva): misma fórmula sobre daily_load de silver_subjetivo, con su propio calendario
--- (días sin registro = 0). Queda vacía para las jugadoras que no aparecen en el archivo subjetivo.
+-- Carga percibida: misma fórmula sobre la carga percibida (carga_subj) de las sesiones válidas de gold_sesiones,
+-- con su propio calendario (días sin sesión = 0; sesión sin RPE = no cuenta). Queda vacía para las jugadoras sin
+-- ninguna carga percibida. Coincide con semanal_percibida.csv en cada domingo.
 -- El ACWR tiene un máximo matemático de 4,0: la ventana aguda está contenida en la crónica.
 with rango as (
     select jugadora, min(fecha) as f0, max(fecha) as f1
@@ -30,8 +31,8 @@ diario as (
 ),
 perc_rango as (
     select jugadora, min(fecha) as f0, max(fecha) as f1
-    from {{ ref('stg_subjetivo') }}
-    where medida = 'daily_load'
+    from {{ ref('gold_sesiones') }}
+    where carga_subj is not null
     group by jugadora
 ),
 perc_cal as (
@@ -40,10 +41,10 @@ perc_cal as (
          lateral (select unnest(generate_series(r.f0, r.f1, interval 1 day)) as d) d
 ),
 perc_dia as (
-    select c.jugadora, c.fecha, c.f0, coalesce(s.valor, 0) as carga
+    select c.jugadora, c.fecha, c.f0, coalesce(s.carga_subj, 0) as carga
     from perc_cal c
-    left join {{ ref('stg_subjetivo') }} s
-      on s.jugadora = c.jugadora and s.fecha = c.fecha and s.medida = 'daily_load'
+    left join {{ ref('gold_sesiones') }} s
+      on s.jugadora = c.jugadora and s.fecha = c.fecha
 ),
 perc as (
     select
